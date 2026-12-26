@@ -430,7 +430,7 @@ local function buildRows(game)
       step = function(g)
         local o = g.save.options
         local tc = type(o.touchControls) == "table" and o.touchControls or {}
-        local on = not (tc.enabled == false)
+        local on = tc.enabled ~= false
         tc.enabled = not on
         -- keep any saved positions when toggling
         o.touchControls = tc

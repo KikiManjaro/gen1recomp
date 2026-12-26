@@ -15,5 +15,12 @@ indent_size = 2
 [*.{yaml,yml}]
 indent_size = 2
 
+[*.md]
+trim_trailing_whitespace = false
+
+[*.sh]
+indent_style = space
+indent_size = 2
+
 [Makefile]
 indent_style = tab

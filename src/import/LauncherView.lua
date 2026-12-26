@@ -883,8 +883,8 @@ local function buildSlotCard(imp, x, y, w, availH, m, version, ready)
       for _, c in ipairs(chips) do c.w = c.w or chipWidth(c.label, m) end
       for li, line in ipairs(chipLines(chips, inner, chipGap)) do
         local total = 0
-        for i, c in ipairs(line) do
-          total = total + c.w + ((i > 1) and chipGap or 0)
+        for ci, c in ipairs(line) do
+          total = total + c.w + ((ci > 1) and chipGap or 0)
         end
         local cx = px + inner - total
         local cly = ly + (li - 1) * (chipH + chipGap)
@@ -1181,7 +1181,7 @@ local function buildModsPanel(imp, x, y, w, availH, m)
   local pagerH = math.max(Kit.tapMin(), math.floor(30 * m.s))
   local listH = availH - (cy - y) - pagerH - gap
   local perPage = Kit.rowsThatFit(listH, rowH, gap, 1, 20)
-  local first, last, cur, pages = Kit.pageBounds(page(imp, "mods"), #mods, perPage)
+  local first, last, cur = Kit.pageBounds(page(imp, "mods"), #mods, perPage)
   setPage(imp, "mods", cur)
   local listTop = cy
   setPage(imp, "mods",
@@ -1396,7 +1396,7 @@ local function buildFindPanel(imp, x, y, w, availH, m)
   local pagerH = math.max(Kit.tapMin(), math.floor(30 * m.s))
   local listH = availH - (cy - y) - pagerH - gap
   local perPage = Kit.rowsThatFit(listH, rowH, gap, 1, 20)
-  local first, last, cur, pages = Kit.pageBounds(page(imp, "find"), #rows, perPage)
+  local first, last, cur = Kit.pageBounds(page(imp, "find"), #rows, perPage)
   setPage(imp, "find", cur)
   local listTop = cy
   setPage(imp, "find", Kit.wheelPage(x, listTop, w, listH, cur, #rows, perPage))
