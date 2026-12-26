@@ -12,6 +12,19 @@ FROM debian:bullseye
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# bullseye is archived: deb.debian.org still serves the indices but no longer
+# the pool packages, so apt-get install fails with 404s. Point apt at
+# archive.debian.org and accept the expired Release files (their Valid-Until
+# is in the past by design). This keeps the glibc 2.31 build floor intact.
+RUN printf '%s\n' \
+      'deb http://archive.debian.org/debian bullseye main' \
+      'deb http://archive.debian.org/debian bullseye-updates main' \
+      'deb http://archive.debian.org/debian-security bullseye-security main' \
+      > /etc/apt/sources.list \
+ && printf '%s\n' \
+      'Acquire::Check-Valid-Until "false";' \
+      > /etc/apt/apt.conf.d/99archive-debian
+
 # build-essential/autoconf: LÖVE 11.5's linux-src tarball is autotools.
 # squashfs-tools: packs the AppDir into the AppImage payload.
 #

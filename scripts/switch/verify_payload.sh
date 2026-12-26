@@ -35,13 +35,43 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# List archive entries one per line. Git for Windows no longer ships unzip,
+# so on Windows fall back to PowerShell's .NET ZipFile (the Xbox build script
+# already requires powershell.exe); other platforms still use unzip.
+list_archive_entries() {
+  local archive="$1"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -Z1 "$archive"
+    return 0
+  fi
+  if command -v powershell.exe >/dev/null 2>&1; then
+    local win_archive="$archive"
+    if command -v cygpath >/dev/null 2>&1; then
+      win_archive="$(cygpath -aw "$archive")"
+    fi
+    GEN1_ZIP_ARCHIVE="$win_archive" \
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command '
+      $ErrorActionPreference = "Stop"
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      $zip = [System.IO.Compression.ZipFile]::OpenRead($env:GEN1_ZIP_ARCHIVE)
+      try {
+        foreach ($entry in $zip.Entries) {
+          [Console]::Out.Write($entry.FullName + "`n")
+        }
+      } finally { $zip.Dispose() }
+    '
+    return 0
+  fi
+  fail "unzip or powershell.exe is required to inspect $archive"
+}
+
 verify_love() {
   local love="$1"
   local listing
   listing="$(mktemp "${TMPDIR:-/tmp}/love-listing.XXXXXX")"
 
   [ -f "$love" ] || { rm -f "$listing"; fail "missing love archive: $love"; }
-  unzip -Z1 "$love" > "$listing"
+  list_archive_entries "$love" > "$listing"
 
   if grep -Eq '^(data|assets)/generated/|/(data|assets)/generated/' "$listing"; then
     rm -f "$listing"
