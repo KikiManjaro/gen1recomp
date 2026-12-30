@@ -46,10 +46,7 @@ function Strings.load(data)
   local t = data and data.strings
   catalog = nil
   if type(t) ~= "table" then return end
-  for _ in pairs(t) do
-    catalog = t
-    return
-  end
+  if next(t) ~= nil then catalog = t end
 end
 
 function Strings.active()

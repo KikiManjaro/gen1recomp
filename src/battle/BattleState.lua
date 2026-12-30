@@ -156,7 +156,8 @@ local function getImage(path, pal, trueColor)
   if trueColor then pal = nil end
   local key = pal and (path .. "#" .. pal.name) or path
   if not imageCache[key] then
-    local img, pad, padL = nil, 0, 0
+    local img
+    local pad, padL = 0, 0
     if love.image and love.image.newImageData then
       local id = Assets.imageData(path)
       if pal then
@@ -2553,7 +2554,6 @@ end
 -- SetAnimationBGPalette / AnimationFlashScreen / ...ScreenLong).
 -- ------------------------------------------------------------------
 
-local BGP_IDENTITY = { [0] = 0, 1, 2, 3 }              -- $e4
 local BGP_INVERT   = { [0] = 3, 2, 1, 0 }              -- $1b (flash phase 1)
 local BGP_WHITE    = { [0] = 0, 0, 0, 0 }              -- $00 (flash phase 2)
 local BGP_DARK     = { [0] = 3, 3, 2, 1 }              -- $6f DarkScreenPalette

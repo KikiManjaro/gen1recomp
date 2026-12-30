@@ -12,6 +12,31 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=xbox-uwp/common.sh
 . "$SCRIPT_DIR/xbox-uwp/common.sh"
 
+# Print one file from a zip archive to stdout. Git for Windows no longer ships
+# unzip, and the CI/release Windows runners do not have it either, so fall back
+# to .NET's ZipFile (powershell.exe is already required for staging below).
+read_zip_entry() {
+  local archive="$1" entry="$2"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -p "$archive" "$entry"
+    return 0
+  fi
+  GEN1_ZIP_ARCHIVE="$(windows_path "$archive")" \
+  GEN1_ZIP_ENTRY="$entry" \
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command '
+    $ErrorActionPreference = "Stop"
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($env:GEN1_ZIP_ARCHIVE)
+    try {
+      $entry = $zip.GetEntry($env:GEN1_ZIP_ENTRY)
+      if ($null -eq $entry) { throw "missing zip entry: $($env:GEN1_ZIP_ENTRY)" }
+      $reader = New-Object System.IO.StreamReader($entry.Open())
+      try { [Console]::Out.Write($reader.ReadToEnd()) }
+      finally { $reader.Dispose() }
+    } finally { $zip.Dispose() }
+  '
+}
+
 CONFIGURATION="Release"
 PRESET="uwp-release"
 GAME_LOVE=""
@@ -63,7 +88,6 @@ esac
 require_command cmake
 require_command cygpath
 require_command powershell.exe
-require_command unzip
 printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
   || fail "invalid version '$VERSION' (expected X.Y.Z)"
 
@@ -85,7 +109,8 @@ else
   "$ROOT/scripts/switch/verify_payload.sh" "$GAME_LOVE"
   if [ "$VERSION_EXPLICIT" -eq 1 ]; then
     version_re="$(printf '%s' "$VERSION" | sed 's/\./\\./g')"
-    unzip -p "$GAME_LOVE" src/core/Version.lua \
+    version_lua="$(read_zip_entry "$GAME_LOVE" src/core/Version.lua)"
+    printf '%s' "$version_lua" \
       | grep -Eq "engine[[:space:]]*=[[:space:]]*\"$version_re\"" \
       || fail "game.love does not report engine $VERSION"
   fi
